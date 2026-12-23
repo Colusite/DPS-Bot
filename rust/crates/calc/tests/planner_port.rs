@@ -352,7 +352,7 @@ fn class_bonuses() {
         i.archer_level = 50.0;
         i.combat_level = 60.0;
     });
-    close(archer_multiplier_of(&arch), 2.8);
+    close(archer_multiplier_of(&arch), 3.8);
     let bers = mk_ctx(Class::Bers, 50.0, &res, |i| {
         i.archer_level = 50.0;
         i.combat_level = 60.0;
@@ -360,8 +360,8 @@ fn class_bonuses() {
     });
     close(archer_multiplier_of(&bers), 1.0);
     close(arch.class_additive_damage(), 210.0);
-    // Berserk class bonus (2 x 40 + 37.5 = 117.5) plus Lust for Blood (1200 at Berserk 50 solo).
-    close(bers.class_additive_damage(), 210.0 + 117.5 + 1200.0);
+    // Berserk class bonus (2 x 40 + 37.5 = 117.5) plus Lust for Blood (900 at Berserk 50 solo).
+    close(bers.class_additive_damage(), 210.0 + 117.5 + 900.0);
     close(mk_ctx(Class::Mage, 50.0, &res, |i| i.combat_level = 60.0).class_additive_damage(), 210.0);
 }
 
@@ -1149,6 +1149,39 @@ fn fabled_and_rcm_enchants() {
 }
 
 #[test]
+fn rcm_master_stars_medallion_and_dominance() {
+    let res = res();
+    let dmg = |floor: FloorMode, stars: i32, medal: bool, shards: &[(&str, f64)]| {
+        let mut w = World::new(
+            mk_ctx(Class::Mage, 50.0, &res, |i| {
+                i.mode = Mode::Rcm;
+                i.floor_mode = floor;
+                i.combat_level = 60.0;
+                i.secrets = 50000.0;
+            }),
+            weights_for(Class::Mage, None, Mode::Rcm, floor),
+        );
+        let blade = with(scrolled(new_it(&res, "HYPERION")), |i| i.master_stars = stars as _);
+        let mut l = w.build(&[blade], &[], shards, &[]);
+        if medal {
+            l.owned.insert("GENERAL_MEDALLION");
+        }
+        let r = w.eval(&l);
+        let s = r.stats[0];
+        r.wither() / ((1.0 + (s.intelligence / 100.0) * 0.3) * (1.0 + s.ability_damage / 100.0))
+    };
+    use FloorMode::*;
+    close(dmg(Master, 0, false, &[]), 10000.0 * 6.35 * 3.1);
+    close(dmg(Master, 5, false, &[]), 10000.0 * 6.6 * 3.1);
+    close(dmg(Master, 0, true, &[]), 10000.0 * 6.4 * 3.1);
+    // Master stars do nothing in Normal Mode.
+    close(dmg(Normal, 5, false, &[]), 10000.0 * 6.35 * 3.1);
+    // Thorn X: +15% more additive. Power Dragon (bosses) does nothing on clear mobs.
+    close(dmg(Master, 0, false, &[("THORN", 10.0)]), 10000.0 * 6.35 * 3.25);
+    close(dmg(Master, 0, false, &[("POWER_DRAGON", 10.0)]), 10000.0 * 6.35 * 3.1);
+}
+
+#[test]
 fn rcm_enchant_list_and_floor_toggle() {
     let res = with_items(
         &base_resource(),
@@ -1580,7 +1613,7 @@ fn best_pet_per_boss_and_unknown_pet() {
     // Archer: the Golden Dragon's bank perk (+250% additive at 1B) wins rich, Ender Dragon wins broke.
     assert_eq!(pick(Class::Arch, 1e9), ["GOLDEN_DRAGON", "ENDER_DRAGON"]);
     assert_eq!(pick(Class::Arch, 0.0)[0], "ENDER_DRAGON");
-    // Berserker: Lust for Blood's 1200 additive waters the bank perk down, so Ender Dragon wins even at 1B.
+    // Berserker: Lust for Blood's 900 additive waters the bank perk down, so Ender Dragon wins even at 1B.
     assert_eq!(pick(Class::Bers, 1e9)[0], "ENDER_DRAGON");
 
     // A pet the bot has no data for is ignored instead of crashing.

@@ -469,7 +469,9 @@ fn derive(ctx: &Ctx) -> CtxDerived {
     let combat = ctx.combat_level;
     let warrior = WARRIOR_PER_LEVEL * jsmath::min(combat, 50.0) + WARRIOR_PER_LEVEL_AFTER_50 * jsmath::max(0.0, combat - 50.0);
     let berserk = if ctx.cls == Class::Bers {
-        SOLO_CLASS_MULTIPLIER * BERSERK_DAMAGE_BASE + (BERSERK_DAMAGE_PER_LEVEL + LUST_FOR_BLOOD_PER_LEVEL) * ctx.berserk_level
+        SOLO_CLASS_MULTIPLIER * BERSERK_DAMAGE_BASE
+            + LUST_FOR_BLOOD_BASE
+            + (BERSERK_DAMAGE_PER_LEVEL + LUST_FOR_BLOOD_PER_LEVEL) * ctx.berserk_level
     } else {
         0.0
     };
@@ -511,7 +513,7 @@ fn derive(ctx: &Ctx) -> CtxDerived {
         maxed_collections: maxed,
         class_additive_damage: warrior + berserk,
         archer_multiplier: if ctx.cls == Class::Arch {
-            1.0 + (SOLO_CLASS_MULTIPLIER * ARCHER_ARROW_DAMAGE_BASE + ARCHER_ARROW_DAMAGE_PER_LEVEL * ctx.archer_level) / 100.0
+            1.0 + (ARCHER_ARROW_DAMAGE_BASE + ARCHER_ARROW_DAMAGE_SOLO + ARCHER_ARROW_DAMAGE_PER_LEVEL * ctx.archer_level) / 100.0
         } else {
             1.0
         },

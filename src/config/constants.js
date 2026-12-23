@@ -11,17 +11,19 @@ export const CLASSES = {
 // recordings add exactly the base for every player, whatever their class level (alldata combat-solo-class).
 // Source for the values: https://hypixelskyblock.minecraft.wiki/w/Classes
 export const SOLO_CLASS_MULTIPLIER = 2;
-// Archer: arrows deal 150% damage, +50% as the only Archer, +1.6% per Archer level, a multiplicative buff (x2.8 at
-// level 50 when solo). Source: SkyBlock 0.19.4 patch notes (hypixel.net).
-export const ARCHER_ARROW_DAMAGE_BASE = 50;
+// Archer: arrows deal +150% damage, +50% as the only Archer and +1.6% per Archer level, a multiplicative buff (+280%, so
+// x3.8, at level 50 when solo). Source: SkyBlock 0.19.4 patch notes (hypixel.net); the wiki's +230% at 50 is without solo.
+export const ARCHER_ARROW_DAMAGE_BASE = 150;
+export const ARCHER_ARROW_DAMAGE_SOLO = 50;
 export const ARCHER_ARROW_DAMAGE_PER_LEVEL = 1.6;
 // Berserker: +0.75% damage per Berserk level on top of a 40% base, counted as additive damage
 // (2 x 40 + 37.5 = 117.5 at level 50 when solo).
 export const BERSERK_DAMAGE_BASE = 40;
 export const BERSERK_DAMAGE_PER_LEVEL = 0.75;
-// Berserker Lust for Blood: additive damage, 1200 at Berserk 50 solo (24 per level; owner, 2026-11-25). Not halved by
-// the solo-class rule: the ADR solo lines measured the Berserk base, not Lust for Blood.
-export const LUST_FOR_BLOOD_PER_LEVEL = 24;
+// Berserker Lust for Blood: additive damage, fully stacked. 5 hits of 30% + 3% per Berserk level each when solo, so 900
+// at Berserk 50. Source: skydmg.pages.dev; the wiki lists the same +3% per level and hit.
+export const LUST_FOR_BLOOD_BASE = 150;
+export const LUST_FOR_BLOOD_PER_LEVEL = 15;
 // Combat skill Warrior bonus: +4% additive damage per level to 50, +1% per level from 51 to 60 (210 at 60).
 // Applies to every class (Mage is scored as LCM, the mage beam).
 export const WARRIOR_PER_LEVEL = 4;
@@ -147,7 +149,7 @@ export const MAGE_INT_BASE = 250;
 export const MAGE_INT_PER_LEVEL = 5;
 
 // Mage RCM (clear set): Wither Impact on a Necron's Blade variant (Hyperion, Astraea, Valkyrie, Scylla).
-// One cast = 10,000 x (1 + Catacombs stat boost) x (1 + intelligence / 100 x 0.3) x (1 + ability damage / 100)
+// One cast = 10,000 x (the blade's dungeon multiplier) x (1 + intelligence / 100 x 0.3) x (1 + ability damage / 100)
 //   x (1 + magic additive / 100). No crits, no strength, no weapon enchants.
 // Source: https://hypixelskyblock.minecraft.wiki/w/Damage_Calculation#Ability_Damage
 export const WITHER_IMPACT_BASE = 10000;

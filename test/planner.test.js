@@ -594,7 +594,7 @@ test('the active pet is whichever owned pet does the most damage (no fixed Golde
   assert.equal(pick('arch', 1e9).wither.type, 'GOLDEN_DRAGON');
   assert.equal(pick('arch', 0).wither.type, 'ENDER_DRAGON');
   assert.equal(pick('arch', 1e9).dragon.type, 'ENDER_DRAGON');
-  // Berserker: Lust for Blood's 1200 additive waters the bank perk down, so Ender Dragon wins even at 1B.
+  // Berserker: Lust for Blood's 900 additive waters the bank perk down, so Ender Dragon wins even at 1B.
   assert.equal(pick('bers', 1e9).wither.type, 'ENDER_DRAGON');
 });
 
@@ -1547,14 +1547,15 @@ test('Tier Boost: an Epic Ender Dragon with a Tier Boost plays as Legendary; Kat
   assert.ok(availableUpgrades(buy, ctx, p).some((u) => u.label === 'Buy Ender Dragon Pet (Epic, level 100) + Tier Boost'));
 });
 
-test('class bonuses from class level, solo: Archer x(1 + 1.6% per level), Berserker 2 x 40 + 0.75 per level additive, Warrior from Combat', async () => {
+test('class bonuses from class level, solo: Archer x(3 + 1.6% per level), Berserker 2 x 40 + 0.75 per level additive, Warrior from Combat', async () => {
   const { classAdditiveDamage, archerMultiplier } = await import('../src/calc/stats.js');
-  close(archerMultiplier({ cls: 'arch', archerLevel: 50 }), 2.8);
-  close(archerMultiplier({ cls: 'arch', archerLevel: 0 }), 2);
+  close(archerMultiplier({ cls: 'arch', archerLevel: 50 }), 3.8);
+  close(archerMultiplier({ cls: 'arch', archerLevel: 0 }), 3);
   close(archerMultiplier({ cls: 'bers', archerLevel: 50 }), 1);
   close(classAdditiveDamage({ cls: 'arch', combatLevel: 60 }), 210);
-  // Berserk class bonus (2 x 40 + 37.5 = 117.5) plus Lust for Blood (1200 at Berserk 50 solo).
-  close(classAdditiveDamage({ cls: 'bers', combatLevel: 60, berserkLevel: 50 }), 210 + 117.5 + 1200);
+  // Berserk class bonus (2 x 40 + 37.5 = 117.5) plus Lust for Blood (900 at Berserk 50 solo).
+  close(classAdditiveDamage({ cls: 'bers', combatLevel: 60, berserkLevel: 50 }), 210 + 117.5 + 900);
+  close(classAdditiveDamage({ cls: 'bers', combatLevel: 60, berserkLevel: 27 }), 210 + 80 + 0.75 * 27 + 555);
   close(classAdditiveDamage({ cls: 'mage', combatLevel: 60 }), 210);
 });
 
@@ -1723,6 +1724,26 @@ test('dual wield: a second Prosecute Hyperion with Execute costs the full first 
   const star = availableUpgrades(next, ctx, prices).find((u) => u.label === '1st Master Star on Hyperion (both copies)');
   close(star.cost, 2 * 8e6);
   assert.ok(!availableUpgrades(next, ctx, prices).some((u) => u.label.startsWith('Dual wield')));
+});
+
+test('clear set: master stars and the medallion raise Wither Impact base damage, and Dominance counts', () => {
+  const w = weightsFor('mage', null, 'rcm');
+  const dmg = (over, { masterStars = 0, medal = false, ...prof } = {}) => {
+    const ctx = makeContext({ cls: 'mage', cataLevel: 50, combatLevel: 60, resource, mode: 'rcm', secrets: 50000, ...over });
+    const l = buildLoadout(profile([{ ...scrolled(newItem('HYPERION', resource)), masterStars }], prof), ctx, w);
+    if (medal) l.owned.add('GENERAL_MEDALLION');
+    const r = evaluate(l, ctx, w);
+    const s = r.stats.wither;
+    return r.wither / ((1 + (s.intelligence / 100) * 0.3) * (1 + s.abilityDamage / 100));
+  };
+  close(dmg({}), 10000 * 6.35 * 3.1);
+  close(dmg({}, { masterStars: 5 }), 10000 * 6.6 * 3.1);
+  close(dmg({}, { medal: true }), 10000 * 6.4 * 3.1);
+  // Master stars do nothing in Normal Mode.
+  close(dmg({ floorMode: 'normal' }, { masterStars: 5 }), 10000 * 6.35 * 3.1);
+  // Thorn X: +15% more additive. Power Dragon (bosses) does nothing on clear mobs.
+  close(dmg({}, { shards: { THORN: 10 } }), 10000 * 6.35 * 3.25);
+  close(dmg({}, { shards: { POWER_DRAGON: 10 } }), 10000 * 6.35 * 3.1);
 });
 
 test('clear set: Implosion Belt x1.25, F7 lists no master stars, no enrichment swaps; power stones cost 9', () => {

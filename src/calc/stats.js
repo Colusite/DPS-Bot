@@ -1,7 +1,7 @@
 import {
   CLASSES, TARGET_DEFENSE, NECRON_BLADE_WITHER_MULTIPLIER, DUAL_WIELD_ADDITIVE, HOT_POTATO, FUMING_POTATO, ART_OF_WAR, RARITIES, SPECIAL_RARITIES,
   ARMOR_SLOTS, CLASS_WEAPON_CATEGORIES, GENERAL_MEDALLION_ID, RAGNAROCK_MULTIPLIER, CHIMERA_PER_LEVEL,
-  LEGION_PER_LEVEL, LEGION_PLAYERS, MAGE_BEAM_TICKS, MAGE_INT_BASE, MAGE_INT_PER_LEVEL, SOLO_CLASS_MULTIPLIER, ARCHER_ARROW_DAMAGE_BASE, ARCHER_ARROW_DAMAGE_PER_LEVEL, BERSERK_DAMAGE_BASE, LUST_FOR_BLOOD_PER_LEVEL,
+  LEGION_PER_LEVEL, LEGION_PLAYERS, MAGE_BEAM_TICKS, MAGE_INT_BASE, MAGE_INT_PER_LEVEL, SOLO_CLASS_MULTIPLIER, ARCHER_ARROW_DAMAGE_BASE, ARCHER_ARROW_DAMAGE_SOLO, ARCHER_ARROW_DAMAGE_PER_LEVEL, BERSERK_DAMAGE_BASE, LUST_FOR_BLOOD_BASE, LUST_FOR_BLOOD_PER_LEVEL,
   BERSERK_DAMAGE_PER_LEVEL, WARRIOR_PER_LEVEL, WARRIOR_PER_LEVEL_AFTER_50, COMBAT_CRIT_CHANCE_PER_LEVEL, LEGION_GROUPED_PLAYERS, MAX_STARS, MAX_REFORGE_ITEMS, ATTACK_SPEED_CAP, TICKS_PER_SECOND,
   DOUBLESHOT_BASE, DOUBLESHOT_PER_LEVEL, BASE_SPEED, speedCap, sheetSpeedFor, CLEAR_BOOTS_CLASSES, EXTRA_SPEED, DUNGEON_POTION,
   WITHER_IMPACT_WEAPONS, WITHER_SCROLLS, ULTIMATE_WITHER_SCROLL, SA_CLOAK_IDS, SA_CLOAK_MULTIPLIER, DEFAULT_MAXED_COLLECTIONS, SA_CLOAK_COOLDOWN_S, MAGE_COOLDOWN_REDUCTION_BASE, MAGE_COOLDOWN_REDUCTION_PER_LEVEL, MAGE_COOLDOWN_REDUCTION_MAX, MAGE_ABILITY_DAMAGE_BASE, MAGE_ABILITY_DAMAGE_PER_5_LEVELS, ENCHANTING_ABILITY_DAMAGE_PER_LEVEL, ENCHANTING_MAX_LEVEL, LOVING_ABILITY_MULTIPLIER, IMPLOSION_BELT_ID, IMPLOSION_BELT_MULTIPLIER, FABLED_MULTIPLIER, FEROCITY_EFFECTIVENESS, FEROCITY_CAP, ARROW_DAMAGE, BOSS_SWARM_ENEMIES, RCM_SWARM_ENEMIES, RCM_ENCHANTS, THUNDERLORD_EVERY, MAGE_FIRST_STRIKE_DPS,
@@ -896,7 +896,7 @@ export function classAdditiveDamage(ctx) {
   const combat = ctx.combatLevel ?? 0;
   const warrior = WARRIOR_PER_LEVEL * Math.min(combat, 50) + WARRIOR_PER_LEVEL_AFTER_50 * Math.max(0, combat - 50);
   const bersLevel = ctx.berserkLevel ?? 0;
-  const berserk = ctx.cls === 'bers' ? SOLO_CLASS_MULTIPLIER * BERSERK_DAMAGE_BASE + (BERSERK_DAMAGE_PER_LEVEL + LUST_FOR_BLOOD_PER_LEVEL) * bersLevel : 0;
+  const berserk = ctx.cls === 'bers' ? SOLO_CLASS_MULTIPLIER * BERSERK_DAMAGE_BASE + LUST_FOR_BLOOD_BASE + (BERSERK_DAMAGE_PER_LEVEL + LUST_FOR_BLOOD_PER_LEVEL) * bersLevel : 0;
   return warrior + berserk;
 }
 
@@ -905,9 +905,9 @@ export function berserkMeleeMultiplier(ctx) {
   return 1 + (SOLO_CLASS_MULTIPLIER * BERSERK_DAMAGE_BASE + BERSERK_DAMAGE_PER_LEVEL * (ctx.berserkLevel ?? 0)) / 100;
 }
 
-// Archer class arrow damage: a multiplicative buff (50 doubled solo + 1.6 per level).
+// Archer class arrow damage: a multiplicative buff (150 + 50 solo + 1.6 per level).
 export function archerMultiplier(ctx) {
-  return ctx.cls === 'arch' ? 1 + (SOLO_CLASS_MULTIPLIER * ARCHER_ARROW_DAMAGE_BASE + ARCHER_ARROW_DAMAGE_PER_LEVEL * (ctx.archerLevel ?? 0)) / 100 : 1;
+  return ctx.cls === 'arch' ? 1 + (ARCHER_ARROW_DAMAGE_BASE + ARCHER_ARROW_DAMAGE_SOLO + ARCHER_ARROW_DAMAGE_PER_LEVEL * (ctx.archerLevel ?? 0)) / 100 : 1;
 }
 
 export function finalStats(bucket, ctx) {
@@ -976,9 +976,12 @@ function evaluateWith(loadout, ctx, activeExtras) {
     if (isRcm(ctx)) {
       // One Wither Impact cast against a clear mob (casts per second do not change with gear).
       const blade = hasWitherImpact(loadout.weapon);
+      // The base damage scales like the blade's own stats: Catacombs, stars, master stars (Master Mode) and the medallion.
+      const masterStars = ctx.floorMode === 'normal' ? 0 : loadout.weapon?.masterStars ?? 0;
+      const bladeMultiplier = dungeonMultiplier(ctx.cataLevel, MAX_STARS, masterStars, secretDigitFor(main, ctx));
       const loving = loadout.armor.CHESTPLATE?.reforge === 'loving' ? LOVING_ABILITY_MULTIPLIER : 1;
       const implosion = loadout.equipment.BELT?.id === IMPLOSION_BELT_ID ? IMPLOSION_BELT_MULTIPLIER : 1;
-      result[target] = blade ? rcmDamage(base, 0, cataBoost(ctx.cataLevel), buckets[target].magicAdditive + classAdditiveDamage(ctx), loving * implosion) : 0;
+      result[target] = blade ? rcmDamage(base, 0, bladeMultiplier, buckets[target].magicAdditive + classAdditiveDamage(ctx), loving * implosion) : 0;
       result.stats[target] = base;
       continue;
     }
